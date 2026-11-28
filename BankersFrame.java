@@ -741,10 +741,27 @@ public class BankersFrame extends JFrame {
             return;
         }
 
+        stopEditing();
+
+        totalModel = null;
+        allocationModel = null;
+        maximumModel = null;
+
         processSpinner.setValue(5);
         resourceSpinner.setValue(3);
 
         resizeTables(5, 3);
+
+        for (int j = 0; j < resourceCount; j++) {
+            totalModel.setValueAt("", 0, j + 1);
+        }
+
+        for (int i = 0; i < processCount; i++) {
+            for (int j = 0; j < resourceCount; j++) {
+                allocationModel.setValueAt("", i, j + 1);
+                maximumModel.setValueAt("", i, j + 1);
+            }
+        }
 
         initialOutput.setText("Run the simulation to view results.");
         resultOutput.setText("Run the simulation to view results.");
