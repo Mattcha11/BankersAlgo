@@ -3,6 +3,7 @@ import javax.swing.table.*;
 import javax.swing.border.*;
 import java.awt.*;
 import java.util.Arrays;
+import java.util.Random;
 
 /**
  * The main Swing window: builds the interface, handles button clicks,
@@ -10,6 +11,8 @@ import java.util.Arrays;
  * live in their own classes.
  */
 public class BankersFrame extends JFrame {
+
+    private static final int MAX_ITEMS = 100;
 
     private JSpinner processSpinner;
     private JSpinner resourceSpinner;
@@ -198,6 +201,10 @@ public class BankersFrame extends JFrame {
                 "Reset", Theme.NAVY
         );
 
+        JButton loadSampleButton = UIFactory.createButton(
+                "Load Sample Data", Theme.BLUE
+        );
+
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 5));
         buttons.setBackground(Theme.WHITE);
 
@@ -208,6 +215,7 @@ public class BankersFrame extends JFrame {
         buttons.add(removeResourceButton);
         buttons.add(runButton);
         buttons.add(resetButton);
+        buttons.add(loadSampleButton);
 
         panel.add(controls, BorderLayout.NORTH);
         panel.add(buttons, BorderLayout.CENTER);
@@ -228,6 +236,8 @@ public class BankersFrame extends JFrame {
         runButton.addActionListener(e -> runSimulation());
 
         resetButton.addActionListener(e -> resetApplication());
+
+        loadSampleButton.addActionListener(e -> loadSampleData());
 
         return panel;
 
@@ -775,6 +785,104 @@ public class BankersFrame extends JFrame {
 
     }
 
+
+    // =========================================================
+    // LOAD SAMPLE DATA
+    // =========================================================
+
+    private void loadSampleData() {
+
+        stopEditing();
+
+        int targetProcesses;
+        int targetResources;
+
+        try {
+            processSpinner.commitEdit();
+        } catch (Exception ignored) {
+        }
+
+        try {
+            resourceSpinner.commitEdit();
+        } catch (Exception ignored) {
+        }
+
+        Object rawProcesses = processSpinner.getValue();
+        Object rawResources = resourceSpinner.getValue();
+
+        if (rawProcesses == null || rawProcesses.toString().trim().isEmpty()) {
+            targetProcesses = 5;
+        } else {
+            int parsed = Integer.parseInt(rawProcesses.toString().trim());
+            targetProcesses = (parsed <= 0) ? 5 : Math.min(parsed, MAX_ITEMS);
+        }
+
+        if (rawResources == null || rawResources.toString().trim().isEmpty()) {
+            targetResources = 3;
+        } else {
+            int parsed = Integer.parseInt(rawResources.toString().trim());
+            targetResources = (parsed <= 0) ? 3 : Math.min(parsed, MAX_ITEMS);
+        }
+
+        totalModel = null;
+        allocationModel = null;
+        maximumModel = null;
+
+        processSpinner.setValue(targetProcesses);
+        resourceSpinner.setValue(targetResources);
+
+        resizeTables(targetProcesses, targetResources);
+
+        Random random = new Random();
+
+        int[] sampleAllocationSum = new int[targetResources];
+        int[][] sampleAllocation = new int[targetProcesses][targetResources];
+        int[][] sampleMaximum = new int[targetProcesses][targetResources];
+        int[] sampleTotal = new int[targetResources];
+
+        for (int i = 0; i < targetProcesses; i++) {
+            for (int j = 0; j < targetResources; j++) {
+                int maxVal = random.nextInt(7) + 2; // 2..8
+                int allocVal = random.nextInt(maxVal + 1); // 0..maxVal so Allocation <= Maximum
+                sampleMaximum[i][j] = maxVal;
+                sampleAllocation[i][j] = allocVal;
+                sampleAllocationSum[j] += allocVal;
+            }
+        }
+
+        for (int j = 0; j < targetResources; j++) {
+            int maxAcrossProcesses = 0;
+            for (int i = 0; i < targetProcesses; i++) {
+                if (sampleMaximum[i][j] > maxAcrossProcesses) {
+                    maxAcrossProcesses = sampleMaximum[i][j];
+                }
+            }
+            int extraAvailable = random.nextInt(4) + 1; // 1..4 initial available units
+            sampleTotal[j] = Math.max(maxAcrossProcesses, sampleAllocationSum[j] + extraAvailable);
+        }
+
+        for (int j = 0; j < resourceCount; j++) {
+            totalModel.setValueAt(sampleTotal[j], 0, j + 1);
+        }
+
+        for (int i = 0; i < processCount; i++) {
+            for (int j = 0; j < resourceCount; j++) {
+                allocationModel.setValueAt(sampleAllocation[i][j], i, j + 1);
+                maximumModel.setValueAt(sampleMaximum[i][j], i, j + 1);
+            }
+        }
+
+        initialOutput.setText("Run the simulation to view results.");
+        resultOutput.setText("Run the simulation to view results.");
+        formulaOutput.setText("Run the simulation to view results.");
+        simulationLog.setText("Run the simulation to view results.");
+        workProgressModel.setRowCount(0);
+
+        statusLabel.setText("  SAMPLE DATA LOADED  ");
+        statusLabel.setBackground(Theme.LIGHT_BLUE);
+        statusLabel.setForeground(Theme.BLUE);
+
+    }
     // =========================================================
     // ERROR MESSAGE
     // =========================================================
